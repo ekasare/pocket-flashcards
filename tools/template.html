@@ -1,0 +1,213 @@
+<title>Pocket Flashcards</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: one-screen phone study app. Top bar (deck + topic), one index card, two answer buttons pinned to the thumb zone. */
+:root{
+  --bg:#eef1f4; --surface:#ffffff; --ink:#18202b; --muted:#5d6878; --line:#d9dee5; --rule:#e6ecf3;
+  --accent:#2d5bd8; --accent-ink:#ffffff; --again:#c2413a; --good:#1f8a5b; --chip:#e1e7ef;
+  --display:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;
+  --body:"Figtree",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#10151c; --surface:#19212c; --ink:#e8edf3; --muted:#98a3b3; --line:#2b3644; --rule:#222c38;
+  --accent:#7b9cff; --accent-ink:#0d1320; --again:#ef7a72; --good:#5cc995; --chip:#243041; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#10151c; --surface:#19212c; --ink:#e8edf3; --muted:#98a3b3; --line:#2b3644; --rule:#222c38;
+  --accent:#7b9cff; --accent-ink:#0d1320; --again:#ef7a72; --good:#5cc995; --chip:#243041; color-scheme:dark}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 var(--body);-webkit-tap-highlight-color:transparent}
+.app{height:100%;display:flex;flex-direction:column;gap:14px;max-width:560px;margin:0 auto;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:14px 16px;box-sizing:border-box}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font:700 1.3rem/1.1 var(--display);margin:0;letter-spacing:-.01em}
+.tabs{display:flex;background:var(--chip);border-radius:10px;padding:3px}
+.tabs button{border:0;background:none;color:var(--muted);font:600 .85rem var(--body);padding:6px 12px;border-radius:8px;cursor:pointer}
+.tabs button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgb(0 0 0/.12)}
+.filters{display:flex;gap:8px;flex-wrap:wrap}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--surface);color:var(--ink);font:500 .85rem var(--body);padding:6px 12px;border-radius:999px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+select,input[type=search]{font:500 .9rem var(--body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
+select{flex:1}
+.meta{display:flex;justify-content:space-between;align-items:center;font-size:.82rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.bar{height:4px;background:var(--chip);border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .25s}
+.stage{flex:1;min-height:0;display:flex}
+.card{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:16px;
+  box-shadow:0 10px 30px -18px rgb(10 20 40/.45);overflow:auto;cursor:pointer;text-align:left;color:inherit;font:inherit;padding:0}
+.card .head{display:flex;justify-content:space-between;gap:8px;padding:14px 18px 10px;border-bottom:2px solid var(--again);font:500 .72rem var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.card .body{flex:1;padding:18px;display:flex;flex-direction:column;gap:18px;
+  background:repeating-linear-gradient(to bottom,transparent 0 31px,var(--rule) 31px 32px);background-position:0 18px}
+.q{font:600 1.45rem/1.3 var(--display);margin:0;white-space:pre-line;text-wrap:balance}
+.a{font-size:1.08rem;white-space:pre-line;line-height:1.55;margin:0;border-top:1px dashed var(--line);padding-top:16px}
+.hint{margin-top:auto;color:var(--muted);font-size:.85rem;text-align:center}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.actions button,.primary{border:0;border-radius:14px;padding:16px;font:600 1rem var(--body);cursor:pointer}
+.again{background:color-mix(in srgb,var(--again) 14%,var(--surface));color:var(--again)}
+.good{background:color-mix(in srgb,var(--good) 16%,var(--surface));color:var(--good)}
+.primary{background:var(--accent);color:var(--accent-ink);width:100%}
+.done{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;text-align:center;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:24px}
+.done h2{font:700 1.6rem var(--display);margin:0}
+.done p{margin:0;color:var(--muted)}
+.list{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px}
+.item{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.item b{display:block;font-weight:600}
+.item span{display:block;white-space:pre-line;color:var(--muted);font-size:.93rem}
+.item small{display:block;font:500 .68rem var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px}
+.foot{display:flex;justify-content:space-between;align-items:center;font-size:.8rem;color:var(--muted)}
+.link{background:none;border:0;color:var(--muted);text-decoration:underline;font:inherit;cursor:pointer;padding:4px}
+.confirm{display:flex;gap:8px;align-items:center}
+.confirm button{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:4px 10px;font:600 .8rem var(--body);cursor:pointer}
+.confirm .danger{color:var(--again)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="app">
+  <header>
+    <h1>Pocket Flashcards</h1>
+    <div class="tabs" role="group" aria-label="View">
+      <button id="tab-study" aria-pressed="true">Study</button>
+      <button id="tab-browse" aria-pressed="false">Browse</button>
+    </div>
+  </header>
+  <div class="filters">
+    <div class="chips" id="decks"></div>
+    <select id="topic" aria-label="Topic"></select>
+  </div>
+
+  <section id="study" class="stage" style="flex-direction:column;gap:12px">
+    <div>
+      <div class="meta"><span id="count"></span><span id="mastery"></span></div>
+      <div class="bar"><i id="prog"></i></div>
+    </div>
+    <div class="stage" id="cardwrap"></div>
+    <div class="actions" id="actions" hidden>
+      <button class="again" id="btn-again">Again</button>
+      <button class="good" id="btn-good">Got it</button>
+    </div>
+  </section>
+
+  <section id="browse" class="stage" style="flex-direction:column;gap:10px" hidden>
+    <input type="search" id="search" placeholder="Search questions and answers">
+    <div class="list" id="list"></div>
+  </section>
+
+  <div class="foot">
+    <span>Progress is saved on this device</span>
+    <span id="resetzone"><button class="link" id="reset">Reset progress</button></span>
+  </div>
+</div>
+
+<script>
+const CARDS = __CARDS__;
+const store = {
+  get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},
+  set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+};
+let boxes = store.get("pf-boxes",{});           // card id -> 0..5 (5 = known well)
+let state = Object.assign({deck:"All",topic:"",view:"study"}, store.get("pf-ui",{}));
+let queue=[], cur=null, flipped=false, seen=0, total=0;
+
+const $=id=>document.getElementById(id);
+const deckNames=["All",...new Set(CARDS.map(c=>c.d))];
+const shortDeck=d=>d==="AWS Solutions Architect"?"AWS":d==="Linux Basics"?"Linux":d;
+const prettyTag=t=>{const m=t.match(/^week(\d+)-(.*)$/);return m?`Week ${m[1]} · ${m[2]}`:t.replace(/-/g," ")};
+
+function filtered(){
+  return CARDS.filter(c=>(state.deck==="All"||c.d===state.deck)&&(!state.topic||c.t.includes(state.topic)));
+}
+function renderFilters(){
+  $("decks").innerHTML="";
+  deckNames.forEach(d=>{
+    const b=document.createElement("button");b.className="chip";b.textContent=d==="All"?"All decks":shortDeck(d);
+    b.setAttribute("aria-pressed",state.deck===d);b.onclick=()=>{state.deck=d;state.topic="";save();renderFilters();refresh()};
+    $("decks").appendChild(b);
+  });
+  const tags=[...new Set(CARDS.filter(c=>state.deck==="All"||c.d===state.deck).flatMap(c=>c.t))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+  $("topic").innerHTML='<option value="">All topics</option>'+tags.map(t=>`<option value="${t}">${prettyTag(t)}</option>`).join("");
+  $("topic").value=state.topic;
+}
+function save(){store.set("pf-ui",state)}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+
+function buildQueue(){
+  // weakest cards first, shuffled within each box
+  const groups={};filtered().forEach(c=>{const b=boxes[c.id]||0;(groups[b]=groups[b]||[]).push(c)});
+  queue=Object.keys(groups).sort((a,b)=>a-b).flatMap(k=>shuffle(groups[k]));
+  total=queue.length;seen=0;next();
+}
+function next(){cur=queue.shift()||null;flipped=false;renderCard()}
+function renderMeta(){
+  const f=filtered();const known=f.filter(c=>(boxes[c.id]||0)>=3).length;
+  $("count").textContent=cur?`Card ${Math.min(seen+1,total)} of ${total}`:`${total} cards`;
+  $("mastery").textContent=`${known} of ${f.length} known`;
+  $("prog").style.width=(total?seen/total*100:0)+"%";
+}
+function renderCard(){
+  const w=$("cardwrap");w.innerHTML="";renderMeta();
+  if(!cur){
+    $("actions").hidden=true;
+    const d=document.createElement("div");d.className="done";
+    d.innerHTML=total?`<h2>Round done</h2><p>You went through all ${total} cards. Cards you marked Again will come first next round.</p>`:`<h2>No cards here</h2><p>Pick another deck or topic.</p>`;
+    if(total){const b=document.createElement("button");b.className="primary";b.textContent="Start another round";b.onclick=buildQueue;d.appendChild(b)}
+    w.appendChild(d);return;
+  }
+  const card=document.createElement("button");card.className="card";card.setAttribute("aria-label",flipped?"Answer shown":"Show answer");
+  const box=boxes[cur.id]||0;
+  card.innerHTML=`<div class="head"><span></span><span>${box?("Level "+box):"New"}</span></div><div class="body"><p class="q"></p></div>`;
+  card.querySelector(".head span").textContent=shortDeck(cur.d)+(cur.t[0]?" · "+prettyTag(cur.t[0]):"");
+  card.querySelector(".q").textContent=cur.q;
+  const body=card.querySelector(".body");
+  if(flipped){const a=document.createElement("p");a.className="a";a.textContent=cur.a;body.appendChild(a)}
+  else{const h=document.createElement("p");h.className="hint";h.textContent="Tap to show the answer";body.appendChild(h)}
+  card.onclick=()=>{if(!flipped){flipped=true;renderCard()}};
+  w.appendChild(card);
+  $("actions").hidden=!flipped;
+}
+function grade(ok){
+  if(!cur||!flipped)return;
+  const b=boxes[cur.id]||0;
+  boxes[cur.id]=ok?Math.min(5,b+1):0;store.set("pf-boxes",boxes);
+  if(!ok){queue.splice(Math.min(3,queue.length),0,cur);total++}
+  seen++;next();
+}
+function renderList(){
+  const q=$("search").value.trim().toLowerCase();
+  const items=filtered().filter(c=>!q||(c.q+" "+c.a).toLowerCase().includes(q));
+  const l=$("list");l.innerHTML="";
+  if(!items.length){l.innerHTML='<div class="item"><span>No cards match that search.</span></div>';return}
+  items.forEach(c=>{const d=document.createElement("div");d.className="item";
+    d.innerHTML="<small></small><b></b><span></span>";
+    d.querySelector("small").textContent=shortDeck(c.d)+(c.t[0]?" · "+prettyTag(c.t[0]):"");
+    d.querySelector("b").textContent=c.q;d.querySelector("span").textContent=c.a;l.appendChild(d)});
+}
+function setView(v){state.view=v;save();
+  $("study").hidden=v!=="study";$("browse").hidden=v!=="browse";
+  $("tab-study").setAttribute("aria-pressed",v==="study");$("tab-browse").setAttribute("aria-pressed",v==="browse");
+  if(v==="browse")renderList();
+}
+function refresh(){buildQueue();if(state.view==="browse")renderList()}
+
+$("topic").onchange=e=>{state.topic=e.target.value;save();refresh()};
+$("tab-study").onclick=()=>setView("study");$("tab-browse").onclick=()=>setView("browse");
+$("btn-again").onclick=()=>grade(false);$("btn-good").onclick=()=>grade(true);
+$("search").oninput=renderList;
+function resetUI(){$("resetzone").innerHTML='<button class="link" id="reset">Reset progress</button>';$("reset").onclick=askReset}
+function askReset(){
+  $("resetzone").innerHTML='<span class="confirm">Clear all levels? <button class="danger" id="yes">Clear</button><button id="no">Cancel</button></span>';
+  $("yes").onclick=()=>{boxes={};store.set("pf-boxes",boxes);resetUI();buildQueue()};$("no").onclick=resetUI;
+}
+$("reset").onclick=askReset;
+document.addEventListener("keydown",e=>{
+  if(state.view!=="study"||e.target.tagName==="INPUT"||e.target.tagName==="SELECT")return;
+  if(e.key===" "&&!flipped&&cur){e.preventDefault();flipped=true;renderCard()}
+  else if(e.key==="1")grade(false);else if(e.key==="2")grade(true);
+});
+if(!deckNames.includes(state.deck))state.deck="All";
+renderFilters();buildQueue();setView(state.view);
+</script>
